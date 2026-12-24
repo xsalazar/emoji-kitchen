@@ -13,7 +13,7 @@
     "@emotion/styled": "~11.14.1",
     "@mui/icons-material": "~9.6.0",
     "@mui/material": "~9.6.0",
-    "@primer/octicons-react": "~19.43.1",
+    "@primer/octicons-react": "~19.44.0",
     "@types/file-saver": "~2.0.7",
     "@types/react": "~19.3.4",
     "@types/react-dom": "~19.3.0",
