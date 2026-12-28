@@ -23,6 +23,16 @@ The metadata is loaded asynchronously after the app, which keeps the initial Jav
 
 This will start the application on your local machine, running on [http://localhost:5173/](http://localhost:5173).
 
+### Browser tests
+
+The Playwright tests use local fixtures for emoji metadata and images. After
+installing dependencies, run the following to test Chromium and Firefox.
+
+```bash
+npx playwright install chromium firefox
+npm test
+```
+
 ### Deployments
 
 All application deployments are managed via GitHub Actions and the [`./.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) workflow.
