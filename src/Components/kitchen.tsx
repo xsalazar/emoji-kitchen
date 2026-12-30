@@ -1,3 +1,4 @@
+import ArrowBack from "@mui/icons-material/ArrowBack";
 import ContentCopy from "@mui/icons-material/ContentCopy";
 import Download from "@mui/icons-material/Download";
 import { Button } from "@mui/material";
@@ -44,6 +45,7 @@ export default function Kitchen() {
   // Selection helpers
   var [selectedLeftEmoji, setSelectedLeftEmoji] = useState("");
   var [selectedRightEmoji, setSelectedRightEmoji] = useState("");
+  const returnFocus = React.useRef("");
 
   // Mobile helpers
   const [leftEmojiSelected, setLeftEmojiSelected] = useState(true);
@@ -238,6 +240,11 @@ export default function Kitchen() {
     }
   };
 
+  const backToCombinations = () => {
+    returnFocus.current = selectedRightEmoji;
+    setSelectedRightEmoji("");
+  };
+
   /**
    * 🎲 Handle right-hand randomize button clicked
    */
@@ -352,7 +359,7 @@ export default function Kitchen() {
       selectedRightEmoji
     ].filter((c) => c.isLatest)[0];
 
-    saveAs(combination.gStaticUrl, combination.alt);
+    saveAs(combination.gStaticUrl, `${combination.alt}.png`);
   };
 
   /**
@@ -431,7 +438,9 @@ export default function Kitchen() {
   }
 
   // See: https://caniuse.com/async-clipboard
-  var hasClipboardSupport = "write" in navigator.clipboard;
+  const hasClipboardSupport =
+    typeof navigator.clipboard?.write === "function" &&
+    typeof ClipboardItem !== "undefined";
   var middleList;
   var combination;
   var showOneCombo = false;
@@ -488,6 +497,7 @@ export default function Kitchen() {
         .map((combination) => {
           return (
             <ButtonBase
+              key={combination.alt}
               onClick={(_) => handleImageCopy(combination.gStaticUrl)}
               sx={{
                 p: 0.5,
@@ -499,7 +509,7 @@ export default function Kitchen() {
                 },
               }}
             >
-              <ImageListItem key={combination.alt}>
+              <ImageListItem>
                 <img
                   loading="lazy"
                   width="256px"
@@ -519,13 +529,32 @@ export default function Kitchen() {
     }
     // Left emoji is selected, but not right, show the full list of combinations
     else if (selectedLeftEmoji !== "" && selectedRightEmoji === "") {
-      middleList = Object.values(getEmojiData(selectedLeftEmoji).combinations)
-        .flat()
-        .filter((combination) => combination.isLatest)
-        .sort((c1, c2) => c1.gBoardOrder - c2.gBoardOrder)
-        .map((combination) => {
+      // The image's stored left/right order can be reversed from the user's.
+      middleList = Object.entries(getEmojiData(selectedLeftEmoji).combinations)
+        .flatMap(([other, versions]) => {
+          const combination = versions.find((c) => c.isLatest);
+          return combination ? [{ other, combination }] : [];
+        })
+        .sort((a, b) => a.combination.gBoardOrder - b.combination.gBoardOrder)
+        .map(({ other, combination }) => {
           return (
-            <ImageListItem key={combination.alt}>
+            <ImageListItem
+              component={ButtonBase}
+              key={other}
+              aria-label={`Preview ${combination.alt}`}
+              onClick={() => handleRightEmojiClicked(other)}
+              ref={(button: HTMLButtonElement | null) => {
+                if (button && returnFocus.current === other) {
+                  returnFocus.current = "";
+                  button.focus();
+                }
+              }}
+              sx={{
+                borderRadius: 2,
+                "&:hover, &:focus-visible": { bgcolor: "action.hover" },
+                "&:focus-visible": { outline: "2px solid", outlineOffset: -2 },
+              }}
+            >
               <img
                 loading="lazy"
                 width="256px"
@@ -996,13 +1025,20 @@ export default function Kitchen() {
           width: "33%",
           position: "relative",
           display: showOneCombo ? "flex" : null,
-          alignItems: showOneCombo ? "center" : null,
+          alignItems: showOneCombo ? "safe center" : null,
+        }}
+        onKeyDown={(event) => {
+          if (showOneCombo && event.key === "Escape") {
+            backToCombinations();
+          }
         }}
       >
         <Box
           sx={{
             display: "grid",
             width: "100%",
+            // Leave room for the floating randomize button below the last row.
+            pb: 10,
             gridTemplateColumns: {
               xs: "repeat(1, 1fr)",
               sm: showOneCombo ? "repeat(1, 1fr)" : "repeat(2, 1fr)",
@@ -1013,26 +1049,46 @@ export default function Kitchen() {
             },
           }}
         >
+          {showOneCombo && (
+            <Button
+              autoFocus
+              color="inherit"
+              size="small"
+              startIcon={<ArrowBack />}
+              onClick={backToCombinations}
+              sx={{ justifySelf: "center", mb: 1 }}
+            >
+              Back to combinations
+            </Button>
+          )}
           {middleList}
-          {showOneCombo && hasClipboardSupport ? (
-            <Container
-              sx={{ display: "flex", justifyContent: "center", pt: 2 }}
+          {showOneCombo && (
+            <Stack
+              direction="row"
+              sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1, pt: 2 }}
             >
-              <IconButton onClick={(_) => handleImageCopy()}>
-                <ContentCopy />
-              </IconButton>
-            </Container>
-          ) : null}
-
-          {showOneCombo && !hasClipboardSupport ? (
-            <Container
-              sx={{ display: "flex", justifyContent: "center", pt: 2 }}
-            >
-              <IconButton onClick={handleImageDownload}>
-                <Download />
-              </IconButton>
-            </Container>
-          ) : null}
+              {hasClipboardSupport && (
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  startIcon={<ContentCopy />}
+                  onClick={() => handleImageCopy()}
+                >
+                  Copy
+                </Button>
+              )}
+              <Button
+                variant="outlined"
+                color="inherit"
+                size="small"
+                startIcon={<Download />}
+                onClick={handleImageDownload}
+              >
+                Download
+              </Button>
+            </Stack>
+          )}
         </Box>
       </Box>
 
